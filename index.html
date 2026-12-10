@@ -1,0 +1,450 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TERN · Training-Free Agentic Navigation</title>
+<meta name="description" content="A general-purpose vision-language model with five tools and no navigation training: it points at a floor pixel and the environment walks the route. 87.8% on R2R-CE and 93.9% on RxR-CE val-unseen.">
+<meta name="theme-color" content="#faf9f5">
+<meta property="og:title" content="TERN · Training-Free, Interaction-Efficient Reasoning and Execution for Agentic Navigation">
+<meta property="og:description" content="Point at a pixel; the environment plans and walks the route. No navigation training. 87.8% R2R-CE, 93.9% RxR-CE val-unseen.">
+<meta property="og:image" content="assets/cover/cover.png">
+<meta property="og:type" content="article">
+<link rel="icon" href="favicon.svg?v=2026-12-08c" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/brand/tern-180.png">
+<link rel="stylesheet" href="styles.css?v=2026-12-07e">
+</head>
+<body id="top">
+
+<header class="site-header" id="site-header">
+  <a class="brand" href="#top"><img class="brand-mark" src="assets/brand/tern-favicon.svg?v=2026-12-08c" alt="" width="26" height="26"><span>TERN</span></a>
+  <nav class="site-nav" aria-label="Sections">
+    <a href="#video">Video</a>
+    <a href="#abstract">Abstract</a>
+    <a href="#method">Method</a>
+    <a href="#results">Results</a>
+    <a href="#demos">Videos</a>
+    <a href="#cite">Cite</a>
+    <span class="nav-cta is-soon" aria-disabled="true">Code <em>coming soon</em></span>
+  </nav>
+</header>
+
+<main>
+
+  <header class="hero" id="paper">
+    <h1 class="hero-title">
+      <span class="wordmark">TERN</span>
+      <span class="paper-title">Training-Free, Interaction-Efficient Reasoning and Execution for Agentic Navigation</span>
+    </h1>
+    <p class="authors">
+      <span>Yuhan Xiao<sup>1,2</sup>, Kangjie Zhou<sup>2</sup>, Chenghao Shi<sup>1</sup>, Hui Zhang<sup>1</sup>, Changxi Cheng<sup>2</sup>, Zhaosheng Wang<sup>2</sup></span>
+      <span>Wei Shan<sup>2</sup>, Maoqing Yao<sup>2</sup>, Huimin Lu<sup>1</sup></span>
+    </p>
+    <p class="affiliations"><sup>1</sup> National University of Defense Technology &nbsp;·&nbsp; <sup>2</sup> AGIBOT Innovation (Shanghai) Technology Co., Ltd.</p>
+    <div class="hero-logos" aria-label="Affiliations">
+      <img src="assets/brand/nudt-seal.png" alt="National University of Defense Technology" width="70" height="70">
+      <span class="hero-logos-rule" aria-hidden="true"></span>
+      <img src="assets/brand/agibot-icon.png" alt="AGIBOT" width="69" height="70">
+    </div>
+    <div class="actions">
+      <span class="btn btn-soon" aria-disabled="true">Code <em>coming soon</em></span>
+      <!-- Add <a class="btn" href="https://arxiv.org/abs/…">Paper</a> here once the arXiv id exists. -->
+      <a class="btn" href="#cite">BibTeX</a>
+    </div>
+  </header>
+
+  <section id="video" class="intro page">
+    <div class="intro-heading">
+      <h2>Overview video</h2>
+      <span>English <span aria-hidden="true">&middot;</span> <time>3:06</time></span>
+    </div>
+    <div class="video-card">
+      <video controls playsinline preload="metadata" poster="assets/poster/tern_overview.jpg?v=2026-12-08c" width="1280" height="720" aria-label="TERN overview: method, simulation experiments, real-robot experiments and results">
+        <source src="assets/video/tern_overview.mp4?v=2026-12-08c" type="video/mp4">
+        <a href="assets/video/tern_overview.mp4?v=2026-12-08c">Open the overview video (MP4)</a>
+      </video>
+    </div>
+    <p class="video-note">The idea in one sentence, a bedside example, a longer route step by step, the method and benchmark results, then one real-robot run and one simulation run. <a href="#demos">27 episode clips</a> follow below.</p>
+  </section>
+
+  <div class="page stats-wrap">
+    <div class="stats">
+      <div class="stat">
+        <div class="num"><span data-count="87.8" data-dec="1">87.8</span><small>%</small></div>
+        <p><b>R2R-CE val-unseen</b>Success rate on the full split, <span class="nw">gpt-6.1-sol</span>, no training</p>
+      </div>
+      <div class="stat">
+        <div class="num"><span data-count="93.9" data-dec="1">93.9</span><small>%</small></div>
+        <p><b>RxR-CE val-unseen</b>English split, same interface and prompt</p>
+      </div>
+      <div class="stat">
+        <div class="num">+<span data-count="3.8" data-dec="1">3.8</span></div>
+        <p><b>Points over the closest system</b>On <span class="nw">R2R-CE</span> val-unseen, against Navigent; +3.5 on <span class="nw">RxR-CE</span></p>
+      </div>
+      <div class="stat">
+        <div class="num">&minus;<span data-count="62" data-dec="0">62</span><small>%</small></div>
+        <p><b>Tool calls vs. minimal</b>Full interface, short prompt, <span class="nw">R2R-CE</span> rand100; &minus;43% input tokens</p>
+      </div>
+    </div>
+    <div class="chips">
+      <span class="chip"><b>10.1</b> tool calls per episode</span>
+      <span class="chip"><b>374k</b> input tokens with navigation advice</span>
+      <span class="chip">NE <b>1.97 m</b> on R2R-CE val-unseen</span>
+      <span class="chip">Five tools, <b>no</b> trained detector, segmenter or waypoint predictor</span>
+      <span class="chip">Genie G02, <b>7</b> real-world episodes</span>
+    </div>
+  </div>
+
+  <section id="abstract" class="page">
+    <h2>Abstract</h2>
+    <div class="prose">
+      <p class="lead">Training-free agentic vision-language navigation often requires repeated interactions between the model and the environment to translate instruction-level decisions into low-level motion, incurring substantial token overhead.</p>
+      <p>To reduce this overhead, we introduce an agentic navigation system that decouples semantic reasoning from geometric execution, using a single general-purpose vision-language model without additional learned components. By combining multi-view observation with image-space target selection, the interface enables the model to gather surrounding context in a single interaction and express navigation intent through visible destinations without detection, segmentation, or waypoint-prediction networks. A low-level executor grounds these targets into feasible navigable motion using geometry information, while the model retains control over observation timing, target selection, discrete adjustments, and stopping.</p>
+      <p>TERN achieves success rates of 87.8% and 93.9% on the full R2R-CE and RxR-CE val-unseen splits, respectively, surpassing the strongest baseline compared in the paper by 6.3 and 3.5 percentage points. In controlled ablations on R2R-CE rand100, the full interface increases success from 77% to 88% while reducing tool calls by 62% and input tokens by 43% relative to the minimal interface.</p>
+      <p class="note">Navigent (MARS Lab, NTU) appeared after the paper's comparisons were run; on the same full splits it reaches 84.0 and 86.0 SR, which is 3.8 and 7.9 points behind TERN.</p>
+    </div>
+  </section>
+
+  <section id="method" class="page">
+    <h2>One pixel, one route</h2>
+    <div class="prose">
+      <p class="lead">The model never sees a scene graph, a navmesh, or a segmentation. It sees images and a costmap, and it answers with a point.</p>
+      <p>When the model selects a pixel, the environment back-projects it with depth, snaps it to navigable floor, plans a collision-free route on the navigation mesh, and walks it, returning frames along the way. One call covers a stretch of the route that the minimal interface spends dozens of 0.25 m steps on. Discrete moves remain for the last metre, for camera pitch, and for STOP.</p>
+    </div>
+
+    <figure class="figure">
+      <img src="assets/figures/method.png?v=2026-12-08" alt="The TERN agent loop: instruction, observe4, point at a pixel, walk, and the five tools. Below, the minimal interface takes 32 calls where TERN takes 8." width="1512" height="1020">
+      <figcaption>Instruction → observe4 → point at a pixel → walk. In the episode below the figure, 53 discrete steps collapse into three <span class="inline-code">goto_pixel</span> calls.</figcaption>
+    </figure>
+
+    <h3>The five tools</h3>
+    <div class="table-card">
+      <table class="tools">
+        <thead><tr><th>Tool</th><th>Given</th><th>Back to the model</th><th>Cost</th></tr></thead>
+        <tbody>
+          <tr><td>observe4</td><td>—</td><td>Four 90° views, the full 360° in one call, with pose</td><td>no step</td></tr>
+          <tr><td>map</td><td>—</td><td>Costmap of explored space, the route walked, and pose</td><td>no step</td></tr>
+          <tr><td>pixel_depth</td><td>u, v, view</td><td>Depth in metres and the corresponding world point; no surface label</td><td>no step</td></tr>
+          <tr><td>goto_pixel</td><td>u, v, view</td><td>Grounds the pixel to navigable floor and walks the whole route</td><td>one call</td></tr>
+          <tr><td>step</td><td>actions</td><td>0.25 m forward, 15° turn, 30° tilt, and 0 = STOP</td><td>one action</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>What happens to a pixel</h3>
+    <div class="prose">
+      <ol>
+        <li><strong>Depth.</strong> The aligned depth sensor is read at <span class="inline-code">(u, v)</span> in the chosen view, taking the median of a small neighbourhood. The model never sees the depth image.</li>
+        <li><strong>Back-projection.</strong> Intrinsics and the camera's world pose turn the pixel into a world point. Each ring camera contributes its own yaw offset.</li>
+        <li><strong>Grounding.</strong> The local surface normal decides what the point is. An upward-facing surface below the camera is floor or a stair tread and can be stood on; a ceiling is refused; walls and furniture are approached from the free side instead.</li>
+        <li><strong>Planning.</strong> A* on the scene navigation mesh in simulation. On the robot, the executor's own planner takes over.</li>
+        <li><strong>Walking.</strong> The route is followed in roughly 0.25 m increments, heading along the path, and the call returns frames from the way. One call covers the whole stretch.</li>
+      </ol>
+      <p>The point the model selects and the place it ends up standing are therefore not identical: the model chooses what to approach; the executor decides where that is reachable.</p>
+    </div>
+  </section>
+
+  <section id="results" class="page">
+    <h2>Results</h2>
+    <div class="prose">
+      <p class="lead">TERN reaches 87.8% success on the full R2R-CE val-unseen split and 93.9% on RxR-CE val-unseen: 3.8 points above the closest published system on R2R-CE (Navigent, 84.0) and 3.5 above the closest on RxR-CE (NavGPT-3 with its VLA, 90.4).</p>
+    </div>
+
+    <figure class="figure">
+      <img src="assets/figures/fig-results.png?v=2026-12-08b" alt="Success rate on the R2R-CE and RxR-CE val-unseen splits for the strongest system in the paper, Navigent, and TERN." width="1520" height="580" loading="lazy">
+      <figcaption>Success rate of TERN against the strongest system in the paper and against Navigent, on the two full val-unseen splits. The leaderboards below list every system the paper reports, plus Navigent.</figcaption>
+    </figure>
+
+    <div class="subhead"><h3>Against every system in the paper</h3><span>trained policies and training-free agents</span></div>
+    <div class="filters lb-tabs" role="group" aria-label="Choose a benchmark split"><button type="button" data-split="r2r" aria-pressed="true">R2R-CE val-unseen<span class="n">8</span></button><button type="button" data-split="rxr" aria-pressed="false">RxR-CE val-unseen<span class="n">8</span></button><button type="button" data-split="rand100" aria-pressed="false">R2R-CE rand100<span class="n">8</span></button></div>
+    <p class="legend lb-legend"><span><i class="k-trained"></i>Trained policy</span><span><i class="k-waypoint"></i>Zero-shot + waypoint predictor</span><span><i class="k-harness"></i>Training-free agent harness</span><span><i class="k-tern"></i>Training-free, five tools</span></p>
+      <div class="lb-panel" data-split="r2r">
+        <div class="table-card">
+          <table class="lb">
+            <caption>R2R-CE val-unseen &middot; 8 baselines, sorted by SR &middot; best per column in bold</caption>
+            <thead><tr><th>#</th><th>Method</th><th class="barh">Success rate</th><th>SPL&uarr;</th><th>NE&darr;</th><th>OSR&uarr;</th></tr></thead>
+            <tbody>
+          <tr class="lb-row ours" data-kind="tern"><td class="rk">1</td><td class="nm"><span class="nm-name">TERN (gpt-6.1-sol)</span><i>Training-free, five tools</i></td><td class="bar"><span class="track"><span class="fill" style="width:100.0%"></span></span><span class="sr"><b>87.8</b></span></td><td>72.1</td><td><b>1.97</b></td><td><b>90.8</b></td></tr>
+          <tr class="lb-row" data-kind="harness"><td class="rk">2</td><td class="nm"><span class="nm-name">Navigent (frozen MLLM + execution critic)</span><i>Training-free agent harness</i></td><td class="bar"><span class="track"><span class="fill" style="width:95.7%"></span></span><span class="sr">84.0</span><span class="gap">&minus;3.8</span></td><td>72.9</td><td>2.22</td><td>86.1</td></tr>
+          <tr class="lb-row" data-kind="trained"><td class="rk">3</td><td class="nm"><span class="nm-name">NavGPT-3 + VLA (gpt-6-astra)</span><i>Trained policy</i></td><td class="bar"><span class="track"><span class="fill" style="width:92.8%"></span></span><span class="sr">81.5</span><span class="gap">&minus;6.3</span></td><td>70.4</td><td>2.18</td><td>87.0</td></tr>
+          <tr class="lb-row" data-kind="trained"><td class="rk">4</td><td class="nm"><span class="nm-name">Robostral Navigate</span><i>Trained policy</i></td><td class="bar"><span class="track"><span class="fill" style="width:88.2%"></span></span><span class="sr">77.4</span><span class="gap">&minus;10.4</span></td><td><b>74.2</b></td><td>3.20</td><td>81.3</td></tr>
+          <tr class="lb-row" data-kind="trained"><td class="rk">5</td><td class="nm"><span class="nm-name">NavGPT VLA</span><i>Trained policy</i></td><td class="bar"><span class="track"><span class="fill" style="width:87.6%"></span></span><span class="sr">76.9</span><span class="gap">&minus;10.9</span></td><td>70.6</td><td>2.97</td><td>82.5</td></tr>
+          <tr class="lb-row" data-kind="trained"><td class="rk">6</td><td class="nm"><span class="nm-name">Qwen-RobotNav</span><i>Trained policy</i></td><td class="bar"><span class="track"><span class="fill" style="width:82.1%"></span></span><span class="sr">72.1</span><span class="gap">&minus;15.7</span></td><td>66.6</td><td>3.53</td><td>78.5</td></tr>
+          <tr class="lb-row" data-kind="trained"><td class="rk">7</td><td class="nm"><span class="nm-name">OmniNav</span><i>Trained policy</i></td><td class="bar"><span class="track"><span class="fill" style="width:79.2%"></span></span><span class="sr">69.5</span><span class="gap">&minus;18.3</span></td><td>66.1</td><td>3.74</td><td>74.6</td></tr>
+          <tr class="lb-row" data-kind="trained"><td class="rk">8</td><td class="nm"><span class="nm-name">AstraNav-World</span><i>Trained policy</i></td><td class="bar"><span class="track"><span class="fill" style="width:77.3%"></span></span><span class="sr">67.9</span><span class="gap">&minus;19.9</span></td><td>65.4</td><td>3.86</td><td>73.9</td></tr>
+          <tr class="lb-row" data-kind="harness"><td class="rk">9</td><td class="nm"><span class="nm-name">HarnessVLN (gpt-5.5)</span><i>Training-free agent harness</i></td><td class="bar"><span class="track"><span class="fill" style="width:67.9%"></span></span><span class="sr">59.6</span><span class="gap">&minus;28.2</span></td><td>43.6</td><td>4.08</td><td>70.7</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="lb-panel" data-split="rxr" hidden>
+        <div class="table-card">
+          <table class="lb">
+            <caption>RxR-CE val-unseen &middot; 8 baselines, sorted by SR &middot; best per column in bold</caption>
+            <thead><tr><th>#</th><th>Method</th><th class="barh">Success rate</th><th>SPL&uarr;</th><th>nDTW&uarr;</th><th>NE&darr;</th></tr></thead>
+            <tbody>
+          <tr class="lb-row ours" data-kind="tern"><td class="rk">1</td><td class="nm"><span class="nm-name">TERN (gpt-6.1-sol)</span><i>Training-free, five tools</i></td><td class="bar"><span class="track"><span class="fill" style="width:100.0%"></span></span><span class="sr"><b>93.9</b></span></td><td>69.2</td><td>77.0</td><td><b>1.41</b></td></tr>
+          <tr class="lb-row" data-kind="trained"><td class="rk">2</td><td class="nm"><span class="nm-name">NavGPT-3 + VLA (gpt-6-astra)</span><i>Trained policy</i></td><td class="bar"><span class="track"><span class="fill" style="width:96.3%"></span></span><span class="sr">90.4</span><span class="gap">&minus;3.5</span></td><td><b>74.3</b></td><td>78.5</td><td>1.56</td></tr>
+          <tr class="lb-row" data-kind="harness"><td class="rk">3</td><td class="nm"><span class="nm-name">Navigent (frozen MLLM + execution critic)</span><i>Training-free agent harness</i></td><td class="bar"><span class="track"><span class="fill" style="width:91.6%"></span></span><span class="sr">86.0</span><span class="gap">&minus;7.9</span></td><td>69.1</td><td><b>79.7</b></td><td>1.92</td></tr>
+          <tr class="lb-row" data-kind="trained"><td class="rk">4</td><td class="nm"><span class="nm-name">NavGPT VLA</span><i>Trained policy</i></td><td class="bar"><span class="track"><span class="fill" style="width:87.8%"></span></span><span class="sr">82.4</span><span class="gap">&minus;11.5</span></td><td>70.6</td><td>76.7</td><td>2.65</td></tr>
+          <tr class="lb-row" data-kind="trained"><td class="rk">5</td><td class="nm"><span class="nm-name">Qwen-RobotNav</span><i>Trained policy</i></td><td class="bar"><span class="track"><span class="fill" style="width:81.5%"></span></span><span class="sr">76.5</span><span class="gap">&minus;17.4</span></td><td>65.7</td><td>72.5</td><td>3.58</td></tr>
+          <tr class="lb-row" data-kind="trained"><td class="rk">6</td><td class="nm"><span class="nm-name">Robostral Navigate</span><i>Trained policy</i></td><td class="bar"><span class="track"><span class="fill" style="width:80.0%"></span></span><span class="sr">75.1</span><span class="gap">&minus;18.8</span></td><td>68.7</td><td>&ndash;</td><td>3.47</td></tr>
+          <tr class="lb-row" data-kind="trained"><td class="rk">7</td><td class="nm"><span class="nm-name">OmniNav</span><i>Trained policy</i></td><td class="bar"><span class="track"><span class="fill" style="width:78.4%"></span></span><span class="sr">73.6</span><span class="gap">&minus;20.3</span></td><td>62.0</td><td>&ndash;</td><td>3.77</td></tr>
+          <tr class="lb-row" data-kind="trained"><td class="rk">8</td><td class="nm"><span class="nm-name">AstraNav-World</span><i>Trained policy</i></td><td class="bar"><span class="track"><span class="fill" style="width:77.6%"></span></span><span class="sr">72.9</span><span class="gap">&minus;21.0</span></td><td>61.5</td><td>&ndash;</td><td>3.82</td></tr>
+          <tr class="lb-row" data-kind="harness"><td class="rk">9</td><td class="nm"><span class="nm-name">HarnessVLN (gpt-5.5)</span><i>Training-free agent harness</i></td><td class="bar"><span class="track"><span class="fill" style="width:54.7%"></span></span><span class="sr">51.4</span><span class="gap">&minus;42.5</span></td><td>38.1</td><td>55.6</td><td>6.50</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="lb-panel" data-split="rand100" hidden>
+        <div class="table-card">
+          <table class="lb">
+            <caption>R2R-CE rand100 &middot; 8 baselines, sorted by SR &middot; best per column in bold</caption>
+            <thead><tr><th>#</th><th>Method</th><th class="barh">Success rate</th><th>SPL&uarr;</th><th>NE&darr;</th><th>OSR&uarr;</th></tr></thead>
+            <tbody>
+          <tr class="lb-row ours" data-kind="tern"><td class="rk">1</td><td class="nm"><span class="nm-name">TERN (gpt-6.1-sol)</span><i>Training-free, five tools</i></td><td class="bar"><span class="track"><span class="fill" style="width:100.0%"></span></span><span class="sr"><b>87.0</b></span></td><td><b>74.1</b></td><td><b>2.32</b></td><td><b>89.0</b></td></tr>
+          <tr class="lb-row" data-kind="harness"><td class="rk">2</td><td class="nm"><span class="nm-name">NavGPT-3 without VLA (gpt-6-astra)</span><i>Training-free agent harness</i></td><td class="bar"><span class="track"><span class="fill" style="width:95.4%"></span></span><span class="sr">83.0</span><span class="gap">&minus;4.0</span></td><td>69.0</td><td>2.55</td><td>87.0</td></tr>
+          <tr class="lb-row" data-kind="harness"><td class="rk">3</td><td class="nm"><span class="nm-name">HarnessVLN (gpt-5.5)</span><i>Training-free agent harness</i></td><td class="bar"><span class="track"><span class="fill" style="width:66.7%"></span></span><span class="sr">58.0</span><span class="gap">&minus;29.0</span></td><td>35.8</td><td>4.24</td><td>77.0</td></tr>
+          <tr class="lb-row" data-kind="harness"><td class="rk">4</td><td class="nm"><span class="nm-name">AgenticNav (gpt-5.5)</span><i>Training-free agent harness</i></td><td class="bar"><span class="track"><span class="fill" style="width:63.2%"></span></span><span class="sr">55.0</span><span class="gap">&minus;32.0</span></td><td>48.4</td><td>5.19</td><td>65.0</td></tr>
+          <tr class="lb-row" data-kind="harness"><td class="rk">5</td><td class="nm"><span class="nm-name">mini-swe (gpt-5.5)</span><i>Training-free agent harness</i></td><td class="bar"><span class="track"><span class="fill" style="width:59.8%"></span></span><span class="sr">52.0</span><span class="gap">&minus;35.0</span></td><td>44.2</td><td>7.29</td><td>57.0</td></tr>
+          <tr class="lb-row" data-kind="waypoint"><td class="rk">6</td><td class="nm"><span class="nm-name">SmartWay (gpt-5.5)</span><i>Zero-shot + waypoint predictor</i></td><td class="bar"><span class="track"><span class="fill" style="width:50.6%"></span></span><span class="sr">44.0</span><span class="gap">&minus;43.0</span></td><td>35.0</td><td>5.16</td><td>60.0</td></tr>
+          <tr class="lb-row" data-kind="waypoint"><td class="rk">7</td><td class="nm"><span class="nm-name">EvoNav (gemini-2.5-pro)</span><i>Zero-shot + waypoint predictor</i></td><td class="bar"><span class="track"><span class="fill" style="width:49.4%"></span></span><span class="sr">43.0</span><span class="gap">&minus;44.0</span></td><td>37.8</td><td>5.04</td><td>51.0</td></tr>
+          <tr class="lb-row" data-kind="harness"><td class="rk">8</td><td class="nm"><span class="nm-name">Uni-LaViRA (gpt-5.5)</span><i>Training-free agent harness</i></td><td class="bar"><span class="track"><span class="fill" style="width:48.3%"></span></span><span class="sr">42.0</span><span class="gap">&minus;45.0</span></td><td>25.7</td><td>6.11</td><td>58.0</td></tr>
+          <tr class="lb-row" data-kind="harness"><td class="rk">9</td><td class="nm"><span class="nm-name">InstructNav</span><i>Training-free agent harness</i></td><td class="bar"><span class="track"><span class="fill" style="width:35.6%"></span></span><span class="sr">31.0</span><span class="gap">&minus;56.0</span></td><td>24.0</td><td>6.89</td><td>47.0</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    <p class="note">Each panel lists every system the paper reports on that split; a dash means no number is published. SR is the success rate (%). Systems differ in backbone, sensors and runtime, so this is system-level context rather than a controlled comparison. <sup>&lowast;</sup>rand100 is the fixed 100-episode subset, not the full split, and is not ranked against full-split numbers.</p>
+
+    <p class="note">Non-completing episodes count as unsuccessful. The paper's tables predate Navigent; that row comes from its project page and is reported on the same full val-unseen splits. On R2R-CE val-unseen, SPL (72.1) trails Robostral Navigate (74.2) and Navigent (72.9); on RxR-CE, SPL and nDTW trail NavGPT-3 and Navigent while success and NE lead.</p>
+
+    <h3>What each interface piece buys</h3>
+    <div class="prose">
+      <p>The ladder adds one interface piece at a time with the model, harness and 100 episodes held fixed. The map tool is registered across the four-view rungs but only described and used from the costmap rung onward.</p>
+    </div>
+
+    <figure class="figure">
+      <img src="assets/figures/fig-ladder.png?v=2026-12-08" alt="Cumulative interface on R2R-CE rand100: success rate rises from 77 to 90, tool calls fall from 26.3 to 9.9, input tokens fall from 697k to 374k." width="2200" height="620" loading="lazy">
+      <figcaption>Success rises while calls and input tokens fall. The last rung is the same interface with the long prompt.</figcaption>
+    </figure>
+
+    <div class="table-card">
+      <table class="res">
+        <caption>Cumulative interface, R2R-CE rand100 · gpt-6-astra / Codex CLI. Calls and tokens per episode; input includes cached reads.</caption>
+        <thead><tr><th>Interface</th><th>Prompt</th><th>SR↑</th><th>Calls↓</th><th>In (k)↓</th></tr></thead>
+        <tbody>
+          <tr><td>Observe + step</td><td>short</td><td>77.0</td><td>26.3</td><td>697</td></tr>
+          <tr><td>+ Pose feedback</td><td>short</td><td>73.0</td><td>26.4</td><td>691</td></tr>
+          <tr><td>+ Four views</td><td>short</td><td>84.0</td><td>15.5</td><td>474</td></tr>
+          <tr><td>+ Depth query</td><td>short</td><td>82.0</td><td>16.7</td><td>404</td></tr>
+          <tr><td>+ Costmap</td><td>short</td><td>85.0</td><td>17.6</td><td>449</td></tr>
+          <tr><td>+ Pixel goal</td><td>short</td><td>88.0</td><td>10.1</td><td>396</td></tr>
+          <tr class="ours"><td>+ Navigation advice</td><td>long</td><td>90.0</td><td>9.9</td><td>374</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="prose">
+      <p>Adding pixel-goal execution to the costmap row cuts calls from 17.6 to 10.1 and input tokens from 449k to 396k. Across the whole short-prompt ladder the minimal-to-full change is 26.3 → 10.1 calls and 697k → 396k tokens. Navigation advice takes input tokens to 374k, 46% below the minimal interface (43% at the short prompt). Because input totals include cached reads, these reductions are not billing savings.</p>
+    </div>
+
+    <details class="full-table">
+      <summary>Full ablation table — SPL, NE, OSR, output tokens</summary>
+      <div class="table-card">
+        <table class="res">
+          <thead><tr><th>Configuration</th><th>Views</th><th>Pose</th><th>Depth</th><th>Prompt</th><th>SR↑</th><th>SPL↑</th><th>NE↓</th><th>OSR↑</th><th>Calls↓</th><th>In (k)↓</th><th>Out↓</th></tr></thead>
+          <tbody>
+          <tr><td>Observe + step</td><td>1</td><td>–</td><td>–</td><td>short</td><td>77.0</td><td>65.9</td><td>2.82</td><td>78.0</td><td>26.3</td><td>697</td><td>1,295</td></tr>
+          <tr><td>+ Pose feedback</td><td>1</td><td>✓</td><td>–</td><td>short</td><td>73.0</td><td>62.5</td><td>3.15</td><td>81.0</td><td>26.4</td><td>691</td><td>1,228</td></tr>
+          <tr><td>+ Four views</td><td>4</td><td>✓</td><td>–</td><td>short</td><td>84.0</td><td>74.7</td><td>2.51</td><td>85.0</td><td>15.5</td><td>474</td><td>861</td></tr>
+          <tr><td>+ Depth query</td><td>4</td><td>✓</td><td>✓</td><td>short</td><td>82.0</td><td>72.4</td><td>2.63</td><td>85.0</td><td>16.7</td><td>404</td><td>929</td></tr>
+          <tr><td>+ Costmap</td><td>4</td><td>✓</td><td>✓</td><td>short</td><td>85.0</td><td>75.5</td><td>2.69</td><td>88.0</td><td>17.6</td><td>449</td><td>963</td></tr>
+          <tr><td>+ Pixel goal (full)</td><td>4</td><td>✓</td><td>✓</td><td>short</td><td>88.0</td><td>73.2</td><td>1.88</td><td>90.0</td><td>10.1</td><td>396</td><td>699</td></tr>
+          <tr class="ours"><td>Full + navigation advice</td><td>4</td><td>✓</td><td>✓</td><td>long</td><td>90.0</td><td>75.5</td><td>1.80</td><td>93.0</td><td>9.9</td><td>374</td><td>722</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </details>
+  </section>
+
+  <section id="demos" class="page">
+    <h2>Videos</h2>
+    <div class="prose">
+      <p class="lead">Each clip is the interface as the model saw it: the instruction, the four cameras, the point it chose, and the costmap.</p>
+      <p>The simulation clips come from the R2R-CE and RxR-CE val-unseen splits used for the paper's results. In the real-world clips, the same interface runs on a Genie G02, paired with a third-person camera.</p>
+    </div>
+    <p class="legend"><span><i></i>the point the model selected</span><span><i class="sq"></i>costmap: explored space and the route walked</span></p>
+
+    <h3>Simulation · 20 episodes</h3>
+    <div class="filters" role="group" aria-label="Filter simulation clips">
+      <button type="button" data-filter="all" aria-pressed="true">All<span class="n">20</span></button>
+      <button type="button" data-filter="r2r" aria-pressed="false">R2R-CE<span class="n">10</span></button>
+      <button type="button" data-filter="rxr" aria-pressed="false">RxR-CE<span class="n">10</span></button>
+    </div>
+    <div class="clips">
+      <figure class="clip" data-bench="r2r">
+        <a class="player shot" href="assets/video/sim/tern-r2r-ep84.mp4" data-video="assets/video/sim/tern-r2r-ep84.mp4" data-title="R2R-CE · episode 84" data-meta="R2R-CE val-unseen · 0:26" data-desc="" aria-label="Play R2R-CE · episode 84"><img src="assets/poster/tern-r2r-ep84.jpg" alt="" loading="lazy" decoding="async" width="960" height="540"><span class="play"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 5v14l11-7z"/></svg></span></a>
+        <figcaption class="cap"><strong>Episode 84</strong><span>R2R-CE · val-unseen · 0:26</span></figcaption>
+      </figure>
+      <figure class="clip" data-bench="r2r">
+        <a class="player shot" href="assets/video/sim/tern-r2r-ep195.mp4" data-video="assets/video/sim/tern-r2r-ep195.mp4" data-title="R2R-CE · episode 195" data-meta="R2R-CE val-unseen · 0:22" data-desc="" aria-label="Play R2R-CE · episode 195"><img src="assets/poster/tern-r2r-ep195.jpg" alt="" loading="lazy" decoding="async" width="960" height="540"><span class="play"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 5v14l11-7z"/></svg></span></a>
+        <figcaption class="cap"><strong>Episode 195</strong><span>R2R-CE · val-unseen · 0:22</span></figcaption>
+      </figure>
+      <figure class="clip" data-bench="r2r">
+        <a class="player shot" href="assets/video/sim/tern-r2r-ep218.mp4" data-video="assets/video/sim/tern-r2r-ep218.mp4" data-title="R2R-CE · episode 218" data-meta="R2R-CE val-unseen · 0:22" data-desc="" aria-label="Play R2R-CE · episode 218"><img src="assets/poster/tern-r2r-ep218.jpg" alt="" loading="lazy" decoding="async" width="960" height="540"><span class="play"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 5v14l11-7z"/></svg></span></a>
+        <figcaption class="cap"><strong>Episode 218</strong><span>R2R-CE · val-unseen · 0:22</span></figcaption>
+      </figure>
+      <figure class="clip" data-bench="r2r">
+        <a class="player shot" href="assets/video/sim/tern-r2r-ep487.mp4" data-video="assets/video/sim/tern-r2r-ep487.mp4" data-title="R2R-CE · episode 487" data-meta="R2R-CE val-unseen · 0:23" data-desc="" aria-label="Play R2R-CE · episode 487"><img src="assets/poster/tern-r2r-ep487.jpg" alt="" loading="lazy" decoding="async" width="960" height="540"><span class="play"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 5v14l11-7z"/></svg></span></a>
+        <figcaption class="cap"><strong>Episode 487</strong><span>R2R-CE · val-unseen · 0:23</span></figcaption>
+      </figure>
+      <figure class="clip" data-bench="r2r">
+        <a class="player shot" href="assets/video/sim/tern-r2r-ep560.mp4" data-video="assets/video/sim/tern-r2r-ep560.mp4" data-title="R2R-CE · episode 560" data-meta="R2R-CE val-unseen · 0:27" data-desc="" aria-label="Play R2R-CE · episode 560"><img src="assets/poster/tern-r2r-ep560.jpg" alt="" loading="lazy" decoding="async" width="960" height="540"><span class="play"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 5v14l11-7z"/></svg></span></a>
+        <figcaption class="cap"><strong>Episode 560</strong><span>R2R-CE · val-unseen · 0:27</span></figcaption>
+      </figure>
+      <figure class="clip" data-bench="r2r">
+        <a class="player shot" href="assets/video/sim/tern-r2r-ep589.mp4" data-video="assets/video/sim/tern-r2r-ep589.mp4" data-title="R2R-CE · episode 589" data-meta="R2R-CE val-unseen · 0:22" data-desc="" aria-label="Play R2R-CE · episode 589"><img src="assets/poster/tern-r2r-ep589.jpg" alt="" loading="lazy" decoding="async" width="960" height="540"><span class="play"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 5v14l11-7z"/></svg></span></a>
+        <figcaption class="cap"><strong>Episode 589</strong><span>R2R-CE · val-unseen · 0:22</span></figcaption>
+      </figure>
+      <figure class="clip" data-bench="r2r">
+        <a class="player shot" href="assets/video/sim/tern-r2r-ep1065.mp4" data-video="assets/video/sim/tern-r2r-ep1065.mp4" data-title="R2R-CE · episode 1065" data-meta="R2R-CE val-unseen · 0:22" data-desc="" aria-label="Play R2R-CE · episode 1065"><img src="assets/poster/tern-r2r-ep1065.jpg" alt="" loading="lazy" decoding="async" width="960" height="540"><span class="play"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 5v14l11-7z"/></svg></span></a>
+        <figcaption class="cap"><strong>Episode 1065</strong><span>R2R-CE · val-unseen · 0:22</span></figcaption>
+      </figure>
+      <figure class="clip" data-bench="r2r">
+        <a class="player shot" href="assets/video/sim/tern-r2r-ep1483.mp4" data-video="assets/video/sim/tern-r2r-ep1483.mp4" data-title="R2R-CE · episode 1483" data-meta="R2R-CE val-unseen · 0:22" data-desc="" aria-label="Play R2R-CE · episode 1483"><img src="assets/poster/tern-r2r-ep1483.jpg" alt="" loading="lazy" decoding="async" width="960" height="540"><span class="play"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 5v14l11-7z"/></svg></span></a>
+        <figcaption class="cap"><strong>Episode 1483</strong><span>R2R-CE · val-unseen · 0:22</span></figcaption>
+      </figure>
+      <figure class="clip" data-bench="r2r">
+        <a class="player shot" href="assets/video/sim/tern-r2r-ep1706.mp4" data-video="assets/video/sim/tern-r2r-ep1706.mp4" data-title="R2R-CE · episode 1706" data-meta="R2R-CE val-unseen · 0:26" data-desc="" aria-label="Play R2R-CE · episode 1706"><img src="assets/poster/tern-r2r-ep1706.jpg" alt="" loading="lazy" decoding="async" width="960" height="540"><span class="play"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 5v14l11-7z"/></svg></span></a>
+        <figcaption class="cap"><strong>Episode 1706</strong><span>R2R-CE · val-unseen · 0:26</span></figcaption>
+      </figure>
+      <figure class="clip" data-bench="r2r">
+        <a class="player shot" href="assets/video/sim/tern-r2r-ep1781.mp4" data-video="assets/video/sim/tern-r2r-ep1781.mp4" data-title="R2R-CE · episode 1781" data-meta="R2R-CE val-unseen · 0:29" data-desc="" aria-label="Play R2R-CE · episode 1781"><img src="assets/poster/tern-r2r-ep1781.jpg" alt="" loading="lazy" decoding="async" width="960" height="540"><span class="play"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 5v14l11-7z"/></svg></span></a>
+        <figcaption class="cap"><strong>Episode 1781</strong><span>R2R-CE · val-unseen · 0:29</span></figcaption>
+      </figure>
+      <figure class="clip" data-bench="rxr">
+        <a class="player shot" href="assets/video/sim/tern-rxr-ep275.mp4" data-video="assets/video/sim/tern-rxr-ep275.mp4" data-title="RxR-CE · episode 275" data-meta="RxR-CE val-unseen · 0:22" data-desc="" aria-label="Play RxR-CE · episode 275"><img src="assets/poster/tern-rxr-ep275.jpg" alt="" loading="lazy" decoding="async" width="960" height="540"><span class="play"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 5v14l11-7z"/></svg></span></a>
+        <figcaption class="cap"><strong>Episode 275</strong><span>RxR-CE · val-unseen · 0:22</span></figcaption>
+      </figure>
+      <figure class="clip" data-bench="rxr">
+        <a class="player shot" href="assets/video/sim/tern-rxr-ep378.mp4" data-video="assets/video/sim/tern-rxr-ep378.mp4" data-title="RxR-CE · episode 378" data-meta="RxR-CE val-unseen · 0:26" data-desc="" aria-label="Play RxR-CE · episode 378"><img src="assets/poster/tern-rxr-ep378.jpg" alt="" loading="lazy" decoding="async" width="960" height="540"><span class="play"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 5v14l11-7z"/></svg></span></a>
+        <figcaption class="cap"><strong>Episode 378</strong><span>RxR-CE · val-unseen · 0:26</span></figcaption>
+      </figure>
+      <figure class="clip" data-bench="rxr">
+        <a class="player shot" href="assets/video/sim/tern-rxr-ep924.mp4" data-video="assets/video/sim/tern-rxr-ep924.mp4" data-title="RxR-CE · episode 924" data-meta="RxR-CE val-unseen · 0:30" data-desc="" aria-label="Play RxR-CE · episode 924"><img src="assets/poster/tern-rxr-ep924.jpg" alt="" loading="lazy" decoding="async" width="960" height="540"><span class="play"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 5v14l11-7z"/></svg></span></a>
+        <figcaption class="cap"><strong>Episode 924</strong><span>RxR-CE · val-unseen · 0:30</span></figcaption>
+      </figure>
+      <figure class="clip" data-bench="rxr">
+        <a class="player shot" href="assets/video/sim/tern-rxr-ep1036.mp4" data-video="assets/video/sim/tern-rxr-ep1036.mp4" data-title="RxR-CE · episode 1036" data-meta="RxR-CE val-unseen · 0:26" data-desc="" aria-label="Play RxR-CE · episode 1036"><img src="assets/poster/tern-rxr-ep1036.jpg" alt="" loading="lazy" decoding="async" width="960" height="540"><span class="play"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 5v14l11-7z"/></svg></span></a>
+        <figcaption class="cap"><strong>Episode 1036</strong><span>RxR-CE · val-unseen · 0:26</span></figcaption>
+      </figure>
+      <figure class="clip" data-bench="rxr">
+        <a class="player shot" href="assets/video/sim/tern-rxr-ep1578.mp4" data-video="assets/video/sim/tern-rxr-ep1578.mp4" data-title="RxR-CE · episode 1578" data-meta="RxR-CE val-unseen · 0:23" data-desc="" aria-label="Play RxR-CE · episode 1578"><img src="assets/poster/tern-rxr-ep1578.jpg" alt="" loading="lazy" decoding="async" width="960" height="540"><span class="play"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 5v14l11-7z"/></svg></span></a>
+        <figcaption class="cap"><strong>Episode 1578</strong><span>RxR-CE · val-unseen · 0:23</span></figcaption>
+      </figure>
+      <figure class="clip" data-bench="rxr">
+        <a class="player shot" href="assets/video/sim/tern-rxr-ep1590.mp4" data-video="assets/video/sim/tern-rxr-ep1590.mp4" data-title="RxR-CE · episode 1590" data-meta="RxR-CE val-unseen · 0:26" data-desc="" aria-label="Play RxR-CE · episode 1590"><img src="assets/poster/tern-rxr-ep1590.jpg" alt="" loading="lazy" decoding="async" width="960" height="540"><span class="play"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 5v14l11-7z"/></svg></span></a>
+        <figcaption class="cap"><strong>Episode 1590</strong><span>RxR-CE · val-unseen · 0:26</span></figcaption>
+      </figure>
+      <figure class="clip" data-bench="rxr">
+        <a class="player shot" href="assets/video/sim/tern-rxr-ep1643.mp4" data-video="assets/video/sim/tern-rxr-ep1643.mp4" data-title="RxR-CE · episode 1643" data-meta="RxR-CE val-unseen · 0:26" data-desc="" aria-label="Play RxR-CE · episode 1643"><img src="assets/poster/tern-rxr-ep1643.jpg" alt="" loading="lazy" decoding="async" width="960" height="540"><span class="play"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 5v14l11-7z"/></svg></span></a>
+        <figcaption class="cap"><strong>Episode 1643</strong><span>RxR-CE · val-unseen · 0:26</span></figcaption>
+      </figure>
+      <figure class="clip" data-bench="rxr">
+        <a class="player shot" href="assets/video/sim/tern-rxr-ep1849.mp4" data-video="assets/video/sim/tern-rxr-ep1849.mp4" data-title="RxR-CE · episode 1849" data-meta="RxR-CE val-unseen · 0:33" data-desc="" aria-label="Play RxR-CE · episode 1849"><img src="assets/poster/tern-rxr-ep1849.jpg" alt="" loading="lazy" decoding="async" width="960" height="540"><span class="play"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 5v14l11-7z"/></svg></span></a>
+        <figcaption class="cap"><strong>Episode 1849</strong><span>RxR-CE · val-unseen · 0:33</span></figcaption>
+      </figure>
+      <figure class="clip" data-bench="rxr">
+        <a class="player shot" href="assets/video/sim/tern-rxr-ep2290.mp4" data-video="assets/video/sim/tern-rxr-ep2290.mp4" data-title="RxR-CE · episode 2290" data-meta="RxR-CE val-unseen · 0:44" data-desc="" aria-label="Play RxR-CE · episode 2290"><img src="assets/poster/tern-rxr-ep2290.jpg" alt="" loading="lazy" decoding="async" width="960" height="540"><span class="play"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 5v14l11-7z"/></svg></span></a>
+        <figcaption class="cap"><strong>Episode 2290</strong><span>RxR-CE · val-unseen · 0:44</span></figcaption>
+      </figure>
+      <figure class="clip" data-bench="rxr">
+        <a class="player shot" href="assets/video/sim/tern-rxr-ep2390.mp4" data-video="assets/video/sim/tern-rxr-ep2390.mp4" data-title="RxR-CE · episode 2390" data-meta="RxR-CE val-unseen · 0:26" data-desc="" aria-label="Play RxR-CE · episode 2390"><img src="assets/poster/tern-rxr-ep2390.jpg" alt="" loading="lazy" decoding="async" width="960" height="540"><span class="play"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 5v14l11-7z"/></svg></span></a>
+        <figcaption class="cap"><strong>Episode 2390</strong><span>RxR-CE · val-unseen · 0:26</span></figcaption>
+      </figure>
+    </div>
+
+    <h3>On the robot · 7 episodes</h3>
+    <div class="clips two">
+      <figure class="clip">
+        <a class="player shot" href="assets/video/robot/01-home-kitchen.mp4" data-video="assets/video/robot/01-home-kitchen.mp4" data-title="Home kitchen" data-meta="Genie G02 · 0:31" data-desc="Check whether the fridge door is closed. On the way, also look for my umbrella and bag and tell me where they are." aria-label="Play Home kitchen"><img src="assets/poster/robot-01-home-kitchen.jpg" alt="" loading="lazy" decoding="async" width="960" height="540"><span class="play"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 5v14l11-7z"/></svg></span></a>
+        <figcaption class="cap"><strong>Home kitchen</strong><span>Genie G02 · 0:31</span>
+          <p class="quote">“Check whether the fridge door is closed. On the way, also look for my umbrella and bag and tell me where they are.”</p>
+        </figcaption>
+      </figure>
+      <figure class="clip">
+        <a class="player shot" href="assets/video/robot/02-bedroom.mp4" data-video="assets/video/robot/02-bedroom.mp4" data-title="Bedroom" data-meta="Genie G02 · 0:28" data-desc="Go straight ahead, then turn right and walk to the bedside. Stop beside the bed, and while you are there, look for my black coat and tell me where it is." aria-label="Play Bedroom"><img src="assets/poster/robot-02-bedroom.jpg" alt="" loading="lazy" decoding="async" width="960" height="540"><span class="play"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 5v14l11-7z"/></svg></span></a>
+        <figcaption class="cap"><strong>Bedroom</strong><span>Genie G02 · 0:28</span>
+          <p class="quote">“Go straight ahead, then turn right and walk to the bedside. Stop beside the bed, and while you are there, look for my black coat and tell me where it is.”</p>
+        </figcaption>
+      </figure>
+      <figure class="clip">
+        <a class="player shot" href="assets/video/robot/03-supermarket.mp4" data-video="assets/video/robot/03-supermarket.mp4" data-title="Supermarket" data-meta="Genie G02 · 0:27" data-desc="Go into the supermarket and check whether the TV are showing any promotions, and at the same time see if they have apples." aria-label="Play Supermarket"><img src="assets/poster/robot-03-supermarket.jpg" alt="" loading="lazy" decoding="async" width="960" height="540"><span class="play"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 5v14l11-7z"/></svg></span></a>
+        <figcaption class="cap"><strong>Supermarket</strong><span>Genie G02 · 0:27</span>
+          <p class="quote">“Go into the supermarket and check whether the TV are showing any promotions, and at the same time see if they have apples.”</p>
+        </figcaption>
+      </figure>
+      <figure class="clip">
+        <a class="player shot" href="assets/video/robot/04-break-room.mp4" data-video="assets/video/robot/04-break-room.mp4" data-title="Break room" data-meta="Genie G02 · 0:37" data-desc="Go straight ahead along the right side, turn left into the tea-break room, and look at the lamp on the left to see whether it&#x27;s on or off." aria-label="Play Break room"><img src="assets/poster/robot-04-break-room.jpg" alt="" loading="lazy" decoding="async" width="960" height="540"><span class="play"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 5v14l11-7z"/></svg></span></a>
+        <figcaption class="cap"><strong>Break room</strong><span>Genie G02 · 0:37</span>
+          <p class="quote">“Go straight ahead along the right side, turn left into the tea-break room, and look at the lamp on the left to see whether it&#x27;s on or off.”</p>
+        </figcaption>
+      </figure>
+      <figure class="clip">
+        <a class="player shot" href="assets/video/robot/05-kitchen-navigation.mp4" data-video="assets/video/robot/05-kitchen-navigation.mp4" data-title="Kitchen" data-meta="Genie G02 · 0:36" data-desc="Go straight and turn left ahead, then left again and right into the kitchen, and look for my small black backpack." aria-label="Play Kitchen"><img src="assets/poster/robot-05-kitchen-navigation.jpg" alt="" loading="lazy" decoding="async" width="960" height="540"><span class="play"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 5v14l11-7z"/></svg></span></a>
+        <figcaption class="cap"><strong>Kitchen</strong><span>Genie G02 · 0:36</span>
+          <p class="quote">“Go straight and turn left ahead, then left again and right into the kitchen, and look for my small black backpack.”</p>
+        </figcaption>
+      </figure>
+      <figure class="clip">
+        <a class="player shot" href="assets/video/robot/06-outdoor-walkway.mp4" data-video="assets/video/robot/06-outdoor-walkway.mp4" data-title="Outdoor walkway" data-meta="Genie G02 · 0:42" data-desc="I think I left my small black backpack somewhere along this path — could you walk a bit further, and when you find it, stop next to it and let me know where it is?" aria-label="Play Outdoor walkway"><img src="assets/poster/robot-06-outdoor-walkway.jpg" alt="" loading="lazy" decoding="async" width="960" height="540"><span class="play"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 5v14l11-7z"/></svg></span></a>
+        <figcaption class="cap"><strong>Outdoor walkway</strong><span>Genie G02 · 0:42</span>
+          <p class="quote">“I think I left my small black backpack somewhere along this path — could you walk a bit further, and when you find it, stop next to it and let me know where it is?”</p>
+        </figcaption>
+      </figure>
+      <figure class="clip">
+        <a class="player shot" href="assets/video/robot/07-parcel-lockers.mp4" data-video="assets/video/robot/07-parcel-lockers.mp4" data-title="Parcel lockers" data-meta="Genie G02 · 1:34" data-desc="Turn left at the first intersection onto the stone path, go straight to the next intersection, where two parcel lockers are on your left, turn left there and stop by the one on your left. Stay on the paved path and do not step on the grass." aria-label="Play Parcel lockers"><img src="assets/poster/robot-07-parcel-lockers.jpg" alt="" loading="lazy" decoding="async" width="960" height="540"><span class="play"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 5v14l11-7z"/></svg></span></a>
+        <figcaption class="cap"><strong>Parcel lockers</strong><span>Genie G02 · 1:34</span>
+          <p class="quote">“Turn left at the first intersection onto the stone path, go straight to the next intersection, where two parcel lockers are on your left, turn left there and stop by the one on your left. Stay on the paved path and do not step on the grass.”</p>
+        </figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section id="cite" class="page">
+    <h2>Citation</h2>
+    <div class="cite">
+      <button class="copy" type="button">Copy</button>
+      <pre id="bibtex">@misc{xiao2026tern,
+  title  = {TERN: Training-Free, Interaction-Efficient Reasoning and Execution for Agentic Navigation},
+  author = {Xiao, Yuhan and Zhou, Kangjie and Shi, Chenghao and Zhang, Hui and Cheng, Changxi
+            and Wang, Zhaosheng and Shan, Wei and Yao, Maoqing and Lu, Huimin},
+  year   = {2026}
+}</pre>
+    </div>
+  </section>
+
+</main>
+
+<footer class="site">
+  <div class="page">
+    <span>TERN · code release pending internal approval</span>
+    <span>Built on <a href="https://github.com/jianzhou0420/mip">MIP</a> and <a href="https://github.com/jianzhou0420/EmbodiedScore-envs">EmbodiedScore-envs</a></span>
+  </div>
+</footer>
+
+<dialog class="lb" aria-label="Video player">
+  <div class="lb-inner">
+    <div class="lb-top">
+      <span><strong class="lb-title"></strong> <span class="lb-meta"></span></span>
+      <button class="lb-close" type="button">Close</button>
+    </div>
+    <video controls playsinline preload="none"></video>
+    <p class="lb-desc" hidden></p>
+  </div>
+</dialog>
+
+<script src="app.js?v=2026-12-08c" defer></script>
+</body>
+</html>

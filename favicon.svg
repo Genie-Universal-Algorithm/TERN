@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="64" height="64">
+  <title>TERN</title>
+  <rect width="128" height="128" rx="28" fill="#0e3b33"/>
+  <path d="M66 62 C60 38 48 20 26 6 C32 28 40 46 48 66 Z" fill="#f3f1ea" fill-opacity=".45"/>
+  <path d="M94 52 C86 49 78 54 70 60 C58 68 40 74 8 72 C32 82 48 86 60 86 L36 116 L58 102 L52 122 C66 106 76 92 86 80 C92 74 98 66 100 60 C101 56 98 53 94 52 Z" fill="#f3f1ea"/>
+  <path d="M84 66 C70 48 50 36 18 32 C42 44 54 58 62 80 C72 78 80 72 84 66 Z" fill="#cfd8d1"/>
+  <path d="M88 52 C88 45 96 42 103 47 C100 49 96 51 93 54 Z" fill="#0e3b33"/>
+  <path d="M100 52 L119 40 L104 60 Z" fill="#e9b41c"/>
+  <!-- 目标点：模型选中的那个像素 -->
+  <g stroke="#e9b41c" fill="none" stroke-linecap="round">
+    <circle cx="99" cy="22" r="8" stroke-width="3.6"/>
+    <path d="M99 4.5V9.5M99 34.5V39.5M81.5 22H86.5M111.5 22H116.5" stroke-width="3.6"/>
+  </g>
+  <circle cx="99" cy="22" r="2.6" fill="#e9b41c"/>
+</svg>
